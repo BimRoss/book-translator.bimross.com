@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: book-translator
+  namespace: book-translator
+  labels:
+    app: book-translator
+    env: prod
+spec:
+  replicas: 1
+  minReadySeconds: 5
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: book-translator
+  template:
+    metadata:
+      labels:
+        app: book-translator
+    spec:
+      imagePullSecrets:
+        - name: dockerhub-pull
+      containers:
+        - name: web
+          image: geeemoney/book-translator:0.1.0
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: PORT
+              value: "3000"
+            - name: HOSTNAME
+              value: "0.0.0.0"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: "20m"
+              memory: "64Mi"
+            limits:
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: book-translator
+  namespace: book-translator
+  labels:
+    app: book-translator
+    env: prod
+spec:
+  type: ClusterIP
+  selector:
+    app: book-translator
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
